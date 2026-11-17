@@ -58,6 +58,7 @@ const vcardProductJsonLd = {
     price: '0',
     priceCurrency: 'USD',
     availability: 'https://schema.org/InStock',
+    validFrom: '2024-01-01',
     priceValidUntil: '2027-12-31',
     url: 'https://cardzy.online/create-visiting-card',
     hasMerchantReturnPolicy: DEFAULT_MERCHANT_RETURN_POLICY,

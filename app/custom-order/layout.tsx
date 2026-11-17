@@ -55,6 +55,7 @@ const customOrderProductJsonLd = {
     price: '9.99',
     priceCurrency: 'USD',
     availability: 'https://schema.org/InStock',
+    validFrom: '2024-01-01',
     priceValidUntil: '2027-12-31',
     url: 'https://cardzy.online/custom-order',
     hasMerchantReturnPolicy: DEFAULT_MERCHANT_RETURN_POLICY,
