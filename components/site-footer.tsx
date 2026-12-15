@@ -188,6 +188,26 @@ export function SiteFooter() {
                 style={{ height: '40px', width: 'auto' }}
               />
             </a>
+
+            {/* Launchpadly — Cardzy (listed-on) */}
+            <a
+              href="https://launchpadly.co/startup/cardzy?ref=badge"
+              target="_blank"
+              rel="noopener noreferrer"
+              data-launchpadly-badge="cardzy"
+              data-launchpadly-badge-variant="listed-on"
+              className="inline-flex items-center transition-opacity hover:opacity-90"
+              title="Launchpadly Startup Directory"
+            >
+              <img
+                src="https://launchpadly.co/embed/badges/startup/cardzy.svg?variant=listed-on"
+                alt="Launchpadly Startup Directory"
+                width={260}
+                height={48}
+                loading="lazy"
+                style={{ display: 'block', border: 0 }}
+              />
+            </a>
           </div>
 
         </div>
