@@ -750,10 +750,14 @@ export function BlogPostClient({ initialPost }: { initialPost: BlogPost }) {
 
   const post = getLocalizedPost(initialPost, lang)
 
-  // Prioritise same-category posts first, then fill with others
-  const otherPosts = BLOG_POSTS.filter((p) => p.slug !== post.slug)
-  const sameCat = otherPosts.filter((p) => p.category === initialPost.category)
-  const diffCat = otherPosts.filter((p) => p.category !== initialPost.category)
+  // Rotate from current post index so every post receives balanced related-post links
+  const currentIndex = BLOG_POSTS.findIndex((p) => p.slug === initialPost.slug)
+  const rotatedPosts =
+    currentIndex >= 0
+      ? [...BLOG_POSTS.slice(currentIndex + 1), ...BLOG_POSTS.slice(0, currentIndex)]
+      : BLOG_POSTS.filter((p) => p.slug !== post.slug)
+  const sameCat = rotatedPosts.filter((p) => p.category === initialPost.category)
+  const diffCat = rotatedPosts.filter((p) => p.category !== initialPost.category)
   const relatedPosts = [...sameCat, ...diffCat]
     .slice(0, 3)
     .map((p) => getLocalizedPost(p, lang))

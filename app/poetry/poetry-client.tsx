@@ -1,6 +1,6 @@
 'use client'
 
-import React, { useState, useMemo, useEffect, useRef } from 'react'
+import React, { Suspense, useCallback, useState, useMemo, useEffect, useRef } from 'react'
 import Link from 'next/link'
 import { useSearchParams, useRouter } from 'next/navigation'
 import {
@@ -152,12 +152,32 @@ export function formatMetricCount(n: number): string {
   return String(n)
 }
 
+function PoetryUrlSync({
+  poems,
+  onSync,
+}: {
+  poems: Poem[]
+  onSync: (params: { poem: string | null; poet: string | null; category: string | null }) => void
+}) {
+  const searchParams = useSearchParams()
+
+  useEffect(() => {
+    if (!searchParams) return
+    onSync({
+      poem: searchParams.get('poem'),
+      poet: searchParams.get('poet'),
+      category: searchParams.get('category'),
+    })
+  }, [searchParams, poems, onSync])
+
+  return null
+}
+
 export function PoetryClient() {
   const { lang } = useLang()
   const isUrdu = lang === 'ur'
   const showToast = useJashn((s) => s.showToast)
   const user = useJashn((s) => s.user)
-  const searchParams = useSearchParams()
 
   const router = useRouter()
   const [poems] = useState<Poem[]>(() => POETRY_DATABASE)
@@ -865,23 +885,21 @@ export function PoetryClient() {
     return pages
   }
 
-  useEffect(() => {
-    if (!searchParams) return
-    const poemParam = searchParams.get('poem')
-    const poetParam = searchParams.get('poet')
-    const categoryParam = searchParams.get('category')
+  const handleUrlSync = useCallback(
+    ({ poem: poemParam, poet: poetParam, category: categoryParam }: { poem: string | null; poet: string | null; category: string | null }) => {
+      if (categoryParam) setSelectedCategory(categoryParam)
+      if (poetParam) setSelectedPoet(poetParam)
 
-    if (categoryParam) setSelectedCategory(categoryParam)
-    if (poetParam) setSelectedPoet(poetParam)
-
-    if (poemParam) {
-      setHighlightedPoemId(poemParam)
-      const foundPoem = poems.find((p) => p.id === poemParam)
-      if (foundPoem) {
-        trackPoetryActivity(foundPoem, 'view', 'direct_link')
+      if (poemParam) {
+        setHighlightedPoemId(poemParam)
+        const foundPoem = poems.find((p) => p.id === poemParam)
+        if (foundPoem) {
+          trackPoetryActivity(foundPoem, 'view', 'direct_link')
+        }
       }
-    }
-  }, [searchParams, poems])
+    },
+    [poems]
+  )
 
   useEffect(() => {
     if (!highlightedPoemId) return
@@ -1480,6 +1498,9 @@ export function PoetryClient() {
 
   return (
     <div className="min-h-screen bg-gradient-to-b from-slate-950 via-emerald-950/20 to-slate-950 text-slate-100 selection:bg-amber-500 selection:text-black">
+      <Suspense fallback={null}>
+        <PoetryUrlSync poems={poems} onSync={handleUrlSync} />
+      </Suspense>
       {/* --- HERO SECTION --- */}
       <section className="relative overflow-hidden pt-8 sm:pt-12 pb-12 sm:pb-16 px-4 sm:px-6 lg:px-8 border-b border-amber-500/20">
         <div className="absolute top-0 left-1/2 -translate-x-1/2 w-full max-w-7xl h-96 bg-gradient-to-b from-amber-500/10 via-emerald-500/5 to-transparent blur-3xl pointer-events-none" />

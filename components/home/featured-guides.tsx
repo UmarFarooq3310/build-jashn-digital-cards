@@ -52,6 +52,30 @@ const FEATURED_GUIDES = [
     authorHref: "/authors/umar-farooq",
     readTime: "9 min read",
   },
+  {
+    slug: "the-ultimate-guide-to-cardzy-poetry-treasury-and-story-cards",
+    title: "The Ultimate Guide to Cardzy’s 1,000+ Poetry Treasury & Royal Story Cards",
+    excerpt: "Explore 1,000+ verified verses from Iqbal, Ghalib, Faiz, and Rumi, filter by poet and theme, and download 1080px WhatsApp story cards.",
+    category: "Poetry & Story Cards",
+    categoryColor: "bg-indigo-500/10 text-indigo-700 dark:text-indigo-300 border-indigo-500/30",
+    author: "Umar Farooq",
+    authorRole: "Creative Director & Cultural Lead",
+    authorAvatar: "/authors/umar-farooq.svg",
+    authorHref: "/authors/umar-farooq",
+    readTime: "6 min read",
+  },
+  {
+    slug: "how-to-create-animated-birthday-wish-cards-and-party-invitations-online",
+    title: "How to Create Animated Birthday Wish Cards & Milestone Party Invitations Online",
+    excerpt: "From 1st birthdays to golden 50th jubilees, pair balloon animations, audio tracks, and 1-tap WhatsApp RSVPs for unforgettable celebrations.",
+    category: "Birthday & Milestones",
+    categoryColor: "bg-rose-500/10 text-rose-700 dark:text-rose-300 border-rose-500/30",
+    author: "Hasnain Sajid",
+    authorRole: "Creative & Cultural Events Editor",
+    authorAvatar: "/authors/hasnain-sajid.svg",
+    authorHref: "/authors/hasnain-sajid",
+    readTime: "9 min read",
+  },
 ]
 
 export function FeaturedGuidesSection() {
@@ -76,7 +100,7 @@ export function FeaturedGuidesSection() {
             href="/blog"
             className="inline-flex items-center gap-2 self-start md:self-end text-sm font-bold text-[#D4AF37] hover:underline underline-offset-4 shrink-0 transition-colors"
           >
-            <span>View All 24 Master Guides</span>
+            <span>View All 28 Master Guides</span>
             <ArrowRight className="size-4" />
           </Link>
         </div>
@@ -155,7 +179,7 @@ export function FeaturedGuidesSection() {
             </div>
             <div>
               <p className="text-sm font-bold text-foreground">Need tailored invitation wording in Urdu, English, or Arabic?</p>
-              <p className="text-xs text-muted-foreground">Browse all 24 curated wording templates or request custom calligraphy assistance.</p>
+              <p className="text-xs text-muted-foreground">Browse all 28 curated guides &amp; wording templates or request custom calligraphy assistance.</p>
             </div>
           </div>
           <div className="flex flex-wrap items-center gap-3 shrink-0">

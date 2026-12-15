@@ -1,7 +1,9 @@
 import { Metadata } from 'next'
 import { PoetryClient } from './poetry-client'
 import { POETRY_DATABASE, POET_PROFILES } from '@/lib/jashn/poetry-data'
-import { SITE_URL } from '@/lib/seo'
+import { PUBLIC_ROBOTS, SITE_URL } from '@/lib/seo'
+
+export const dynamic = 'force-static'
 
 export const metadata: Metadata = {
   title: 'Poetry Treasury & Urdu Shayari — 1,000+ Verses | Cardzy',
@@ -48,11 +50,10 @@ export const metadata: Metadata = {
     title: 'Poetry & Shayari Explorer — Urdu Ghazals & Card Generator | Cardzy',
     description:
       'Discover verified classical poetry from Iqbal, Ghalib, Faiz, Jaun Elia, Faraz, Parveen Shakir & Rumi with translations & 1-click card tools.',
-    images: [`${SITE_URL}/og-image.png`],
+    images: [`${SITE_URL}/og-image.jpg`],
   },
+  robots: PUBLIC_ROBOTS,
 }
-
-import { Suspense } from 'react'
 
 export default function PoetryPage() {
   // Generate JSON-LD Schema for rich search snippets
@@ -119,18 +120,7 @@ export default function PoetryPage() {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
       />
-      <Suspense
-        fallback={
-          <div className="min-h-screen bg-slate-950 flex flex-col items-center justify-center text-center px-4 py-16">
-            <h1 className="text-3xl sm:text-5xl font-extrabold tracking-tight bg-gradient-to-r from-amber-200 via-yellow-400 to-amber-500 bg-clip-text text-transparent mb-3">
-              Poetry &amp; Shayari Treasury
-            </h1>
-            <p className="text-sm text-slate-400">Loading verified classical &amp; modern verses...</p>
-          </div>
-        }
-      >
-        <PoetryClient />
-      </Suspense>
+      <PoetryClient />
     </>
   )
 }

@@ -43,11 +43,7 @@ export function CreateMagicLinkWrapper() {
           }`}
         >
           <span className="text-transparent bg-clip-text bg-gradient-to-r from-[#7B0D1E] to-[#b45309] dark:from-rose-400 dark:to-amber-400">
-            {t('createMagicLinkTitle', 'Create 3D Animated')}
-          </span>
-          <br className="hidden sm:block" />
-          <span className="text-foreground">
-            {' Magic Links ✨'}
+            {t('createMagicLinkTitle', 'Create 3D Animated Magic Link 🪄')}
           </span>
         </h1>
 

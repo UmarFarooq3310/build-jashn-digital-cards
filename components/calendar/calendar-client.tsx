@@ -96,7 +96,7 @@ export function CelebrationCalendarClient() {
   const [selectedCategory, setSelectedCategory] = useState<string>('all')
   const [selectedMonth, setSelectedMonth] = useState<string>('all')
   const [copiedId, setCopiedId] = useState<string | null>(null)
-  const [currentDate, setCurrentDate] = useState<Date>(new Date())
+  const [currentDate, setCurrentDate] = useState<Date>(() => new Date('2026-12-04T00:00:00Z'))
 
   // Live API Sync State
   const [syncStatus, setSyncStatus] = useState<{

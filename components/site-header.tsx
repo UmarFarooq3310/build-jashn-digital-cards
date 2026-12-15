@@ -202,39 +202,47 @@ function SiteHeaderInner() {
               <ChevronDown className={cn('size-3 transition-transform duration-200', moreOpen && 'rotate-180')} />
             </button>
 
-            {moreOpen && (
-              <div className="absolute right-0 top-full mt-2 min-w-[210px] w-max max-w-[280px] rounded-2xl border border-emerald-900/15 dark:border-emerald-500/20 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 p-2 shadow-2xl ring-1 ring-black/10 z-[999999] animate-in fade-in slide-in-from-top-2 duration-150">
-                {[
-                  { href: '/calendar', key: 'navCalendar', fallback: 'Calendar', icon: '📅' },
-                  { href: '/blog', key: 'navBlog', fallback: 'Blog', icon: '✍️' },
-                  { href: '/pricing', key: 'navPricing', fallback: 'Pricing', icon: '💎' },
-                  { href: '/custom-order', key: 'navCustom', fallback: 'Custom Order', icon: '✨' },
-                  { href: '/faq', key: 'navFaqs', fallback: 'FAQs', icon: '❓' },
-                  { href: '/contact', key: 'navContact', fallback: 'Contact', icon: '📬' },
-                ].map((item) => (
-                  <Link
-                    key={item.href}
-                    href={item.href}
-                    onClick={(e) => {
-                      e.preventDefault()
-                      setMoreOpen(false)
-                      handleNavClick()
-                      router.push(item.href)
-                    }}
-                    className={cn(
-                      'flex items-center gap-2.5 rounded-xl px-3.5 py-2 text-xs xl:text-sm font-medium transition-colors hover:bg-emerald-950/10 hover:text-emerald-800 dark:hover:bg-emerald-500/10 dark:hover:text-amber-400 whitespace-nowrap cursor-pointer pointer-events-auto',
-                      pathname === item.href
-                        ? 'font-bold text-emerald-800 dark:text-amber-400 bg-emerald-950/10 dark:bg-emerald-500/10'
-                        : 'text-slate-700 dark:text-slate-200',
-                      (lang === 'ur' || lang === 'ar') && 'font-urdu',
-                    )}
-                  >
-                    <span className="text-base select-none shrink-0">{item.icon}</span>
-                    <span className="whitespace-nowrap">{t(item.key as any, item.fallback)}</span>
-                  </Link>
-                ))}
-              </div>
-            )}
+            <div
+              aria-hidden={!moreOpen}
+              className={cn(
+                'absolute right-0 top-full mt-2 min-w-[210px] w-max max-w-[280px] rounded-2xl border border-emerald-900/15 dark:border-emerald-500/20 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 p-2 shadow-2xl ring-1 ring-black/10 z-[999999] transition-all duration-150',
+                moreOpen
+                  ? 'opacity-100 visible translate-y-0 pointer-events-auto'
+                  : 'opacity-0 invisible -translate-y-1 pointer-events-none'
+              )}
+            >
+              {[
+                { href: '/calendar', key: 'navCalendar', fallback: 'Calendar', icon: '📅' },
+                { href: '/blog', key: 'navBlog', fallback: 'Blog', icon: '✍️' },
+                { href: '/pricing', key: 'navPricing', fallback: 'Pricing', icon: '💎' },
+                { href: '/custom-order', key: 'navCustom', fallback: 'Custom Order', icon: '✨' },
+                { href: '/faq', key: 'navFaqs', fallback: 'FAQs', icon: '❓' },
+                { href: '/contact', key: 'navContact', fallback: 'Contact', icon: '📬' },
+              ].map((item) => (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  tabIndex={moreOpen ? undefined : -1}
+                  onClick={(e) => {
+                    e.preventDefault()
+                    setMoreOpen(false)
+                    handleNavClick()
+                    router.push(item.href)
+                  }}
+                  className={cn(
+                    'flex items-center gap-2.5 rounded-xl px-3.5 py-2 text-xs xl:text-sm font-medium transition-colors hover:bg-emerald-950/10 hover:text-emerald-800 dark:hover:bg-emerald-500/10 dark:hover:text-amber-400 whitespace-nowrap cursor-pointer',
+                    moreOpen ? 'pointer-events-auto' : 'pointer-events-none',
+                    pathname === item.href
+                      ? 'font-bold text-emerald-800 dark:text-amber-400 bg-emerald-950/10 dark:bg-emerald-500/10'
+                      : 'text-slate-700 dark:text-slate-200',
+                    (lang === 'ur' || lang === 'ar') && 'font-urdu',
+                  )}
+                >
+                  <span className="text-base select-none shrink-0">{item.icon}</span>
+                  <span className="whitespace-nowrap">{t(item.key as any, item.fallback)}</span>
+                </Link>
+              ))}
+            </div>
           </div>
         </nav>
 

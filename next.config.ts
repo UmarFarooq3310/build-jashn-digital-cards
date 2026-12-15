@@ -256,6 +256,33 @@ const nextConfig: NextConfig = {
         ],
       },
       {
+        source: '/create-magic-link',
+        headers: [
+          {
+            key: 'X-Robots-Tag',
+            value: 'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1',
+          },
+        ],
+      },
+      {
+        source: '/poetry',
+        headers: [
+          {
+            key: 'X-Robots-Tag',
+            value: 'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1',
+          },
+        ],
+      },
+      {
+        source: '/calendar',
+        headers: [
+          {
+            key: 'X-Robots-Tag',
+            value: 'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1',
+          },
+        ],
+      },
+      {
         source: '/eid-mubarak-cards',
         headers: [
           {
@@ -302,6 +329,15 @@ const nextConfig: NextConfig = {
       },
       {
         source: '/custom-order',
+        headers: [
+          {
+            key: 'X-Robots-Tag',
+            value: 'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1',
+          },
+        ],
+      },
+      {
+        source: '/authors',
         headers: [
           {
             key: 'X-Robots-Tag',
