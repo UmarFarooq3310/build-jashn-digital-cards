@@ -5,7 +5,8 @@ import { CardzyLogo } from '@/components/ui/logo'
 import { useLang } from '@/lib/lang/context'
 
 import { usePathname } from 'next/navigation'
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
+import type { CSSProperties } from 'react'
 
 export function SiteFooter() {
   const { t } = useLang()
@@ -161,63 +162,126 @@ export function SiteFooter() {
           </div>
 
           <div className="flex flex-wrap items-center justify-center sm:justify-end gap-3.5">
-            <a
-              href="https://launchnest.io/p/cardzy"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center transition-opacity hover:opacity-90"
-              title="Cardzy on LaunchNest"
-            >
-              <img
-                src="https://launchnest.io/badge/cardzy.svg?variant=listed"
-                alt="Cardzy on LaunchNest"
-                width={220}
-                height={56}
-                loading="lazy"
-              />
-            </a>
-
-            <a
-              href="https://sellwithboost.com"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center transition-opacity hover:opacity-90"
-              title="Listed on Sell With boost"
-            >
-              <img
-                src="https://sellwithboost.com/badge/listing.svg"
-                alt="Listed on Sell With boost"
-                width={160}
-                height={40}
-                loading="lazy"
-                style={{ height: '40px', width: 'auto' }}
-              />
-            </a>
-
-            {/* Launchpadly — Cardzy (listed-on) */}
-            <a
-              href="https://launchpadly.co/startup/cardzy?ref=badge"
-              target="_blank"
-              rel="noopener noreferrer"
-              data-launchpadly-badge="cardzy"
-              data-launchpadly-badge-variant="listed-on"
-              className="inline-flex items-center transition-opacity hover:opacity-90"
-              title="Launchpadly Startup Directory"
-            >
-              <img
-                src="https://launchpadly.co/embed/badges/startup/cardzy.svg?variant=listed-on"
-                alt="Launchpadly Startup Directory"
-                width={260}
-                height={48}
-                loading="lazy"
-                style={{ display: 'block', border: 0 }}
-              />
-            </a>
+            {FOOTER_BADGES.map((badge) => (
+              <FooterBadge key={badge.href} {...badge} />
+            ))}
           </div>
 
         </div>
       </div>
     </footer>
+  )
+}
+
+type FooterBadgeConfig = {
+  href: string
+  title: string
+  src: string
+  fallbackSrc: string
+  alt: string
+  width: number
+  height: number
+  style?: CSSProperties
+  dataAttrs?: Record<string, string>
+}
+
+const FOOTER_BADGES: FooterBadgeConfig[] = [
+  {
+    href: 'https://launchnest.io/p/cardzy',
+    title: 'Cardzy on LaunchNest',
+    src: 'https://launchnest.io/badge/cardzy.svg?variant=featured',
+    fallbackSrc: '/badges/launchnest-featured.svg',
+    alt: 'Cardzy on LaunchNest',
+    width: 220,
+    height: 56,
+  },
+  {
+    href: 'https://sellwithboost.com',
+    title: 'Listed on Sell With boost',
+    src: 'https://sellwithboost.com/badge/listing.svg',
+    fallbackSrc: '/badges/sellwithboost-listing.svg',
+    alt: 'Listed on Sell With boost',
+    width: 160,
+    height: 40,
+    style: { height: '40px', width: 'auto' },
+  },
+  {
+    href: 'https://launchpadly.co/startup/cardzy?ref=badge',
+    title: 'Launchpadly Startup Directory',
+    src: 'https://launchpadly.co/embed/badges/startup/cardzy.svg?variant=listed-on',
+    fallbackSrc: '/badges/launchpadly-listed-on.svg',
+    alt: 'Launchpadly Startup Directory',
+    width: 260,
+    height: 48,
+    style: { display: 'block', border: 0 },
+    dataAttrs: {
+      'data-launchpadly-badge': 'cardzy',
+      'data-launchpadly-badge-variant': 'listed-on',
+    },
+  },
+]
+
+function applyBadgeFallback(img: HTMLImageElement, fallbackSrc: string) {
+  if (!img.dataset.fallbackApplied) {
+    img.dataset.fallbackApplied = '1'
+    img.src = fallbackSrc
+  }
+}
+
+/**
+ * Renders a directory badge using the official remote URL for verification
+ * while falling back to a local SVG copy if the remote host fails or stalls.
+ */
+function FooterBadge({
+  href,
+  title,
+  src,
+  fallbackSrc,
+  alt,
+  width,
+  height,
+  style,
+  dataAttrs,
+}: FooterBadgeConfig) {
+  const imgRef = useRef<HTMLImageElement | null>(null)
+
+  useEffect(() => {
+    const img = imgRef.current
+    if (!img) return
+
+    if (img.complete && img.naturalWidth === 0) {
+      applyBadgeFallback(img, fallbackSrc)
+      return
+    }
+
+    const timer = window.setTimeout(() => {
+      if (!img.complete || img.naturalWidth === 0) {
+        applyBadgeFallback(img, fallbackSrc)
+      }
+    }, 2500)
+
+    return () => window.clearTimeout(timer)
+  }, [fallbackSrc])
+
+  return (
+    <a
+      href={href}
+      target="_blank"
+      rel="noopener noreferrer"
+      className="inline-flex items-center transition-opacity hover:opacity-90"
+      title={title}
+      {...dataAttrs}
+    >
+      <img
+        ref={imgRef}
+        src={src}
+        alt={alt}
+        width={width}
+        height={height}
+        style={style}
+        onError={(e) => applyBadgeFallback(e.currentTarget, fallbackSrc)}
+      />
+    </a>
   )
 }
 
