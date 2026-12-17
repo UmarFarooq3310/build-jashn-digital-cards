@@ -28,6 +28,7 @@ const DISALLOWED_PATHS = [
   '/*?*id=*',
   '/*?*edit=*',
   '/*?*mode=*',
+  '/*?*lang=*',
 ]
 
 const AI_AGENTS = [
