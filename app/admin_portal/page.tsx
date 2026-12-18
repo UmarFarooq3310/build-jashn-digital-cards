@@ -63,7 +63,7 @@ import { Input } from '@/components/ui/input'
 import type { TestimonialItem } from '@/lib/jashn/testimonials'
 import { useJashn } from '@/lib/jashn/store'
 import { db, getFirebaseDb, isFirebaseConfigured } from '@/lib/firebase'
-import { collection, getDocs, query, orderBy, limit, startAfter, onSnapshot, doc, deleteDoc, type DocumentSnapshot } from 'firebase/firestore'
+import { collection, getDocs, query, orderBy, limit, startAfter, onSnapshot, doc, deleteDoc, where, type DocumentSnapshot } from 'firebase/firestore'
 import { cn } from '@/lib/utils'
 import type { JashnUser, Plan, Invitation, Wish, VisitingCard, RsvpGuest } from '@/lib/jashn/types'
 import type { MagicLinkData, MagicResponseData } from '@/lib/jashn/magic-types'
@@ -449,6 +449,19 @@ function AdminTablePagination({
   )
 }
 
+function mergeMagicResponses(prev: MagicResponseData[], incoming: MagicResponseData[]): MagicResponseData[] {
+  const byKey = new Map<string, MagicResponseData>()
+  for (const r of prev) {
+    const k = r.id || (r as any).docId || `${r.linkId}-${r.createdAt || r.timestamp || ''}`
+    byKey.set(k, r)
+  }
+  for (const r of incoming) {
+    const k = r.id || (r as any).docId || `${r.linkId}-${r.createdAt || r.timestamp || ''}`
+    byKey.set(k, r)
+  }
+  return Array.from(byKey.values())
+}
+
 export default function AdminPortalPage() {
   const [mounted, setMounted] = useState(false)
   const [isAdminAuthorized, setIsAdminAuthorized] = useState(false)
@@ -524,6 +537,7 @@ export default function AdminPortalPage() {
   const [pageSizeMagicResponses, setPageSizeMagicResponses] = useState(30)
   const [magicResponseSearch, setMagicResponseSearch] = useState('')
   const [magicResponseFilterSlug, setMagicResponseFilterSlug] = useState<string | null>(null)
+  const [isLoadingSlugResponses, setIsLoadingSlugResponses] = useState(false)
 
   const [pageGuestbook, setPageGuestbook] = useState(1)
   const [pageSizeGuestbook, setPageSizeGuestbook] = useState(30)
@@ -544,6 +558,7 @@ export default function AdminPortalPage() {
     visiting_cards: null,
     rsvps: null,
     magic_links: null,
+    magic_responses: null,
     guestbook: null,
     poetry: null,
     testimonials: null,
@@ -556,6 +571,7 @@ export default function AdminPortalPage() {
     visiting_cards: false,
     rsvps: false,
     magic_links: false,
+    magic_responses: false,
     guestbook: false,
     poetry: false,
     testimonials: false,
@@ -1857,7 +1873,8 @@ export default function AdminPortalPage() {
 
     // ── magic links tab ───────────────────────────────────────────────────────
     else if (adminSection === 'magic_links') {
-      unsub = onSnapshot(
+      const MAGIC_RESP_PAGE_SIZE = 25
+      const uLinks = onSnapshot(
         query(collection(activeDb, 'magic_links'), orderBy('createdAt', 'desc'), limit(PAGE_SIZE + 1)),
         (snap) => {
           const allDocs = snap.docs
@@ -1873,6 +1890,27 @@ export default function AdminPortalPage() {
         },
         (err) => console.warn('Magic links listener:', err)
       )
+
+      // Load magic_link_responses directly on the magic_links tab where the
+      // Interactive Responses & RSVPs ledger is rendered.
+      const uResponses = onSnapshot(
+        query(collection(activeDb, 'magic_link_responses'), orderBy('createdAt', 'desc'), limit(MAGIC_RESP_PAGE_SIZE + 1)),
+        (snap) => {
+          const allDocs = snap.docs
+          const hasMore = allDocs.length > MAGIC_RESP_PAGE_SIZE
+          const visibleDocs = hasMore ? allDocs.slice(0, MAGIC_RESP_PAGE_SIZE) : allDocs
+          const list: MagicResponseData[] = visibleDocs.filter((d) => d.exists()).map((d) => ({ id: d.id, ...d.data() } as MagicResponseData))
+          setFirestoreMagicResponses((prev) => mergeMagicResponses(prev, list))
+          setCursor('magic_responses', visibleDocs[visibleDocs.length - 1] ?? null, hasMore)
+          setLastSyncedAt(Date.now())
+        },
+        (err) => console.warn('Magic responses listener:', err)
+      )
+
+      unsub = () => {
+        uLinks()
+        uResponses()
+      }
     }
 
     // ── poetry tab ────────────────────────────────────────────────────────────
@@ -1903,22 +1941,9 @@ export default function AdminPortalPage() {
     }
 
     // ── guestbook tab ─────────────────────────────────────────────────────────
-    // Note: guestbook_wishes are handled by the gated listenAllGuestbookWishes effect above.
-    // Here we only load magic_link_responses (RSVP-style responses).
+    // guestbook_wishes is handled by the gated listenAllGuestbookWishes effect above.
     else if (adminSection === 'guestbook') {
-      unsub = onSnapshot(
-        query(collection(activeDb, 'magic_link_responses'), orderBy('createdAt', 'desc'), limit(PAGE_SIZE + 1)),
-        (snap) => {
-          const allDocs = snap.docs
-          const hasMore = allDocs.length > PAGE_SIZE
-          const visibleDocs = hasMore ? allDocs.slice(0, PAGE_SIZE) : allDocs
-          const list: MagicResponseData[] = visibleDocs.filter((d) => d.exists()).map((d) => ({ id: d.id, ...d.data() } as MagicResponseData))
-          setFirestoreMagicResponses(list)
-          setCursor('guestbook', visibleDocs[visibleDocs.length - 1] ?? null, hasMore)
-          setLastSyncedAt(Date.now())
-        },
-        (err) => console.warn('Magic responses listener:', err)
-      )
+      // No extra collection listener required here.
     }
 
     // ── testimonials tab ──────────────────────────────────────────────────────
@@ -1945,6 +1970,40 @@ export default function AdminPortalPage() {
     return () => { unsub() }
   }, [adminSection])
 
+  // Fetch all responses for the selected magic link slug in real time so
+  // clicking e.g. "17 Responses" loads every response for that card even if
+  // newer responses exist for other cards.
+  useEffect(() => {
+    if (adminSection !== 'magic_links' || !magicResponseFilterSlug) {
+      setIsLoadingSlugResponses(false)
+      return
+    }
+    const activeDb = getFirebaseDb() || db
+    if (!isFirebaseConfigured || !activeDb) return
+
+    setIsLoadingSlugResponses(true)
+    const q = query(
+      collection(activeDb, 'magic_link_responses'),
+      where('linkId', '==', magicResponseFilterSlug)
+    )
+    const unsub = onSnapshot(
+      q,
+      (snap) => {
+        const list: MagicResponseData[] = snap.docs
+          .filter((d) => d.exists())
+          .map((d) => ({ id: d.id, ...d.data() } as MagicResponseData))
+        setFirestoreMagicResponses((prev) => mergeMagicResponses(prev, list))
+        setIsLoadingSlugResponses(false)
+      },
+      (err) => {
+        console.warn('Slug responses listener:', err)
+        setIsLoadingSlugResponses(false)
+      }
+    )
+
+    return () => { unsub() }
+  }, [adminSection, magicResponseFilterSlug])
+
   // ── Load More: fetch next 5 docs from Firestore using startAfter cursor ──
   // Called when the admin paginates inside a tab. Instead of slicing an
   // in-memory array, this issues a real Firestore query for the next page.
@@ -1955,7 +2014,7 @@ export default function AdminPortalPage() {
     if (!isFirebaseConfigured || !activeDb) return
 
     setIsTabLoadingMore(true)
-    const PAGE_SIZE = 5
+    const PAGE_SIZE = tab === 'magic_responses' ? 25 : 5
     try {
       const normalizeShares = (data: any) => {
         const s = data?.shares && typeof data.shares === 'object' ? data.shares : {}
@@ -1983,7 +2042,7 @@ export default function AdminPortalPage() {
         q = query(collection(activeDb, 'rsvps'), orderBy('createdAt', 'desc'), startAfter(cursor), limit(PAGE_SIZE + 1))
       } else if (tab === 'magic_links') {
         q = query(collection(activeDb, 'magic_links'), orderBy('createdAt', 'desc'), startAfter(cursor), limit(PAGE_SIZE + 1))
-      } else if (tab === 'guestbook') {
+      } else if (tab === 'magic_responses') {
         q = query(collection(activeDb, 'magic_link_responses'), orderBy('createdAt', 'desc'), startAfter(cursor), limit(PAGE_SIZE + 1))
       } else if (tab === 'testimonials') {
         q = query(collection(activeDb, 'testimonials'), orderBy('createdAt', 'desc'), startAfter(cursor), limit(PAGE_SIZE + 1))
@@ -2051,12 +2110,9 @@ export default function AdminPortalPage() {
           const ids = new Set(prev.map((m) => m.id || (m as any).slug))
           return [...prev, ...newItems.filter((m) => !ids.has(m.id || (m as any).slug))]
         })
-      } else if (tab === 'guestbook') {
+      } else if (tab === 'magic_responses') {
         const newItems = visibleDocs.filter((d) => d.exists()).map((d) => ({ id: d.id, ...(d.data() as any) } as MagicResponseData))
-        setFirestoreMagicResponses((prev) => {
-          const ids = new Set(prev.map((r) => r.id || (r as any).docId))
-          return [...prev, ...newItems.filter((r) => !ids.has(r.id || (r as any).docId))]
-        })
+        setFirestoreMagicResponses((prev) => mergeMagicResponses(prev, newItems))
       } else if (tab === 'testimonials') {
         const newItems = visibleDocs.filter((d) => d.exists()).map((d) => ({ id: d.id, ...(d.data() as any) } as TestimonialItem))
         setFirestoreTestimonials((prev) => {
@@ -5748,6 +5804,7 @@ export default function AdminPortalPage() {
                                 type="button"
                                 onClick={() => {
                                   setMagicResponseFilterSlug(magicResponseFilterSlug === linkSlug ? null : (linkSlug || null))
+                                  setPageMagicResponses(1)
                                   const ledgerEl = document.getElementById('magic-responses-ledger')
                                   if (ledgerEl) ledgerEl.scrollIntoView({ behavior: 'smooth' })
                                 }}
@@ -5932,11 +5989,12 @@ export default function AdminPortalPage() {
                 {magicLinks
                   .filter((m) => {
                     const slug = m.slug || m.id
-                    return firestoreMagicResponses.some((r) => r.linkId === slug || (r as any).slug === slug)
+                    return Number((m as any).responsesCount || 0) > 0 || firestoreMagicResponses.some((r) => r.linkId === slug || (r as any).slug === slug)
                   })
                   .map((m) => {
                     const slug = m.slug || m.id
-                    const count = firestoreMagicResponses.filter((r) => r.linkId === slug || (r as any).slug === slug).length
+                    const loadedCount = firestoreMagicResponses.filter((r) => r.linkId === slug || (r as any).slug === slug).length
+                    const count = Math.max(loadedCount, Number((m as any).responsesCount || 0))
                     const isActive = magicResponseFilterSlug === slug
                     return (
                       <button
@@ -5979,7 +6037,9 @@ export default function AdminPortalPage() {
                     {filteredMagicResponses.length === 0 ? (
                       <tr>
                         <td colSpan={5} className="py-8 text-center text-muted-foreground text-xs">
-                          {magicResponseSearch || magicResponseFilterSlug
+                          {isLoadingSlugResponses
+                            ? `Loading responses for ${magicResponseFilterSlug}…`
+                            : magicResponseSearch || magicResponseFilterSlug
                             ? 'No magic responses match the current search / filter.'
                             : 'No interactive responses recorded yet. Responses will appear here when recipients interact with 3D magic celebrations!'}
                         </td>
@@ -6066,6 +6126,12 @@ export default function AdminPortalPage() {
                                   )}
                                 </div>
                               )}
+
+                              {resp.type !== 'reaction' && resp.type !== 'proposal_answer' && resp.type !== 'rsvp' && (
+                                <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-muted border border-border text-foreground font-bold text-xs">
+                                  <span>{resp.reaction || resp.proposalAnswer?.choiceText || resp.type || 'Responded'}</span>
+                                </div>
+                              )}
                             </td>
 
                             <td className="py-3.5 px-4 text-xs">
@@ -6138,9 +6204,9 @@ export default function AdminPortalPage() {
                 </table>
               </div>
 
-              {tabHasMore['guestbook'] && (
+              {tabHasMore['magic_responses'] && !magicResponseFilterSlug && (
                 <div className="p-4 border-t border-border/80 flex justify-center">
-                  <button type="button" onClick={() => loadMoreForTab('guestbook')} disabled={isTabLoadingMore}
+                  <button type="button" onClick={() => loadMoreForTab('magic_responses')} disabled={isTabLoadingMore}
                     className="px-5 py-2 rounded-2xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold transition-all flex items-center gap-2 disabled:opacity-60">
                     <RefreshCw className={cn("size-3.5", isTabLoadingMore && "animate-spin")} />
                     {isTabLoadingMore ? 'Loading…' : 'Load More Responses'}
